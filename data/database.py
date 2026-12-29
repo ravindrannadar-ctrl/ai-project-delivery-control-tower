@@ -277,36 +277,46 @@ def clear_all_data() -> None:
 
 def import_projects_from_df(df_up: pd.DataFrame) -> int:
     count = 0
+    conn = get_connection()
+    now = datetime.now().strftime("%Y-%m-%d %H:%M")
     for idx, row in df_up.iterrows():
-        code = str(row.get("Project Code", f"PRJ-{100 + idx}"))
-        name = str(row.get("Project Name", f"Project {idx + 1}"))
-        rag = str(row.get("RAG Status", "Green"))
+        code = str(row.get("Project Code", f"PRJ-{100 + idx}")).strip()
+        name = str(row.get("Project Name", f"Project {idx + 1}")).strip()
+        rag = str(row.get("RAG Status", "Green")).strip()
         if rag not in ("Green", "Amber", "Red"):
             rag = "Green"
         health = 88.0 if rag == "Green" else 70.0 if rag == "Amber" else 52.0
-        try:
-            create_project({
-                "code": code,
-                "name": name,
-                "business_unit": str(row.get("Business Unit", "General")),
-                "programme": str(row.get("Programme", "Core")),
-                "manager": str(row.get("Project Manager", "Unassigned")),
-                "rag_status": rag,
-                "health_score": health,
-                "planned_progress": float(row.get("Planned Progress %", 50.0)),
-                "actual_progress": float(row.get("Actual Progress %", 50.0)),
-                "start_date": str(row.get("Start Date", "2026-01-01")),
-                "end_date": str(row.get("End Date", "2026-12-31")),
-                "budget": float(row.get("Approved Budget", 0.0)),
-                "actual_spend": float(row.get("Actual Spend", 0.0)),
-                "forecast_cost": float(row.get("Forecast at Completion", 0.0)),
-                "strategic_objective": str(row.get("Strategic Objective", "Operational Excellence")),
-                "strategic_alignment_score": 85.0,
-                "dependencies": "",
-                "description": str(row.get("Top Risk or Blocker", "")),
-                "is_demo": 0,
-            })
-            count += 1
-        except Exception:
-            pass
+        conn.execute(
+            """
+            INSERT INTO projects (
+                code, name, business_unit, programme, manager, rag_status, health_score,
+                planned_progress, actual_progress, start_date, end_date, budget, actual_spend,
+                forecast_cost, strategic_objective, strategic_alignment_score,
+                governance_compliance, release_readiness, team_health, defect_leakage,
+                dependencies, description, is_demo, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(code) DO UPDATE SET
+                name=excluded.name, business_unit=excluded.business_unit, programme=excluded.programme,
+                manager=excluded.manager, rag_status=excluded.rag_status, health_score=excluded.health_score,
+                planned_progress=excluded.planned_progress, actual_progress=excluded.actual_progress,
+                start_date=excluded.start_date, end_date=excluded.end_date, budget=excluded.budget,
+                actual_spend=excluded.actual_spend, forecast_cost=excluded.forecast_cost,
+                strategic_objective=excluded.strategic_objective, description=excluded.description,
+                updated_at=excluded.updated_at
+            """,
+            (
+                code, name, str(row.get("Business Unit", "General")), str(row.get("Programme", "Core")),
+                str(row.get("Project Manager", "Unassigned")), rag, health,
+                float(row.get("Planned Progress %", 50.0)), float(row.get("Actual Progress %", 50.0)),
+                str(row.get("Start Date", "2026-01-01")), str(row.get("End Date", "2026-12-31")),
+                float(row.get("Approved Budget", 0.0)), float(row.get("Actual Spend", 0.0)),
+                float(row.get("Forecast at Completion", 0.0)),
+                str(row.get("Strategic Objective", "Operational Excellence")), 85.0,
+                90.0, 80.0, 82.0, 3.0, "", str(row.get("Top Risk or Blocker", "")), 0, now
+            ),
+        )
+        count += 1
+    conn.commit()
+    conn.close()
+    log_activity("User Upload", "Imported Projects", f"{count} projects", "Via CSV/Excel Tracker")
     return count

@@ -169,6 +169,7 @@ def render_ai_insights(data: dict) -> None:
                 save_uploaded_doc(uploaded_file.name, doc_type, summary, raw_text)
                 st.success(f"Analysed & persisted **{uploaded_file.name}**!")
                 st.info(f"**Executive Summary:** {summary}")
+                st.rerun()
             except Exception as e:
                 st.error(f"Could not parse file: {e}")
         st.markdown("</div>", unsafe_allow_html=True)
