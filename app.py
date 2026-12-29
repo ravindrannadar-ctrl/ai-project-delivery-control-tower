@@ -2,8 +2,7 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
-from data.database import init_db, fetch_df
-from data.seed_data import seed_demo_data
+from data.database import init_db, fetch_df, clear_all_data
 from data.calculations import load_filtered_data
 from ui.styles import inject_custom_css
 from ui.components import render_control_tower_header
@@ -25,7 +24,6 @@ st.set_page_config(
 )
 
 init_db()
-seed_demo_data()
 inject_custom_css()
 
 # Sidebar Navigation
@@ -44,6 +42,10 @@ with st.sidebar:
         ],
     )
     st.markdown("---")
+    if st.button("🗑️ Clear All Data", use_container_width=True):
+        clear_all_data()
+        st.success("All data cleared!")
+        st.rerun()
     st.caption("All KPIs & charts are dynamically computed from SQLite (`control_tower.db`).")
 
 # Global Header + Filters

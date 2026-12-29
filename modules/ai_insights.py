@@ -2,7 +2,7 @@ import os
 import io
 import streamlit as st
 import pandas as pd
-from data.database import save_uploaded_doc
+from data.database import save_uploaded_doc, import_projects_from_df
 from data.calculations import compute_portfolio_kpis
 from ui.components import render_section_header
 
@@ -156,11 +156,13 @@ def render_ai_insights(data: dict) -> None:
                 if uploaded_file.name.endswith(".csv"):
                     df_up = pd.read_csv(uploaded_file)
                     raw_text = df_up.head(20).to_string()
-                    summary = f"Parsed {len(df_up)} rows, {len(df_up.columns)} columns ({', '.join(df_up.columns[:5])})."
+                    imported = import_projects_from_df(df_up) if doc_type == "Excel Project Tracker" else 0
+                    summary = f"Parsed {len(df_up)} rows, {len(df_up.columns)} columns. Imported {imported} projects into live dashboard."
                 elif uploaded_file.name.endswith(".xlsx"):
                     df_up = pd.read_excel(uploaded_file)
                     raw_text = df_up.head(20).to_string()
-                    summary = f"Parsed Excel sheet with {len(df_up)} rows and {len(df_up.columns)} columns."
+                    imported = import_projects_from_df(df_up) if doc_type == "Excel Project Tracker" else 0
+                    summary = f"Parsed Excel sheet with {len(df_up)} rows. Imported {imported} projects into live dashboard."
                 else:
                     raw_text = io.StringIO(uploaded_file.getvalue().decode("utf-8", errors="ignore")).read()
                     summary = f"Analysed text document ({len(raw_text)} chars). Key themes extracted for Executive Advisor."

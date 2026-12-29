@@ -265,3 +265,48 @@ def save_uploaded_doc(filename: str, doc_type: str, summary: str, raw_excerpt: s
     conn.commit()
     conn.close()
     log_activity("AI Engine", "Analysed Document", filename, f"Type: {doc_type}")
+
+
+def clear_all_data() -> None:
+    conn = get_connection()
+    for table in ["milestones", "raid_items", "sprints", "projects", "resources", "activity_log", "uploaded_documents"]:
+        conn.execute(f"DELETE FROM {table}")
+    conn.commit()
+    conn.close()
+
+
+def import_projects_from_df(df_up: pd.DataFrame) -> int:
+    count = 0
+    for idx, row in df_up.iterrows():
+        code = str(row.get("Project Code", f"PRJ-{100 + idx}"))
+        name = str(row.get("Project Name", f"Project {idx + 1}"))
+        rag = str(row.get("RAG Status", "Green"))
+        if rag not in ("Green", "Amber", "Red"):
+            rag = "Green"
+        health = 88.0 if rag == "Green" else 70.0 if rag == "Amber" else 52.0
+        try:
+            create_project({
+                "code": code,
+                "name": name,
+                "business_unit": str(row.get("Business Unit", "General")),
+                "programme": str(row.get("Programme", "Core")),
+                "manager": str(row.get("Project Manager", "Unassigned")),
+                "rag_status": rag,
+                "health_score": health,
+                "planned_progress": float(row.get("Planned Progress %", 50.0)),
+                "actual_progress": float(row.get("Actual Progress %", 50.0)),
+                "start_date": str(row.get("Start Date", "2026-01-01")),
+                "end_date": str(row.get("End Date", "2026-12-31")),
+                "budget": float(row.get("Approved Budget", 0.0)),
+                "actual_spend": float(row.get("Actual Spend", 0.0)),
+                "forecast_cost": float(row.get("Forecast at Completion", 0.0)),
+                "strategic_objective": str(row.get("Strategic Objective", "Operational Excellence")),
+                "strategic_alignment_score": 85.0,
+                "dependencies": "",
+                "description": str(row.get("Top Risk or Blocker", "")),
+                "is_demo": 0,
+            })
+            count += 1
+        except Exception:
+            pass
+    return count
