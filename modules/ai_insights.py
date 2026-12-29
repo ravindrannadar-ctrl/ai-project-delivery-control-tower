@@ -156,12 +156,12 @@ def render_ai_insights(data: dict) -> None:
                 if uploaded_file.name.endswith(".csv"):
                     df_up = pd.read_csv(uploaded_file)
                     raw_text = df_up.head(20).to_string()
-                    imported = import_projects_from_df(df_up) if doc_type == "Excel Project Tracker" else 0
+                    imported = import_projects_from_df(df_up) if ("Project Name" in df_up.columns or "Project Code" in df_up.columns or doc_type == "Excel Project Tracker") else 0
                     summary = f"Parsed {len(df_up)} rows, {len(df_up.columns)} columns. Imported {imported} projects into live dashboard."
                 elif uploaded_file.name.endswith(".xlsx"):
                     df_up = pd.read_excel(uploaded_file)
                     raw_text = df_up.head(20).to_string()
-                    imported = import_projects_from_df(df_up) if doc_type == "Excel Project Tracker" else 0
+                    imported = import_projects_from_df(df_up) if ("Project Name" in df_up.columns or "Project Code" in df_up.columns or doc_type == "Excel Project Tracker") else 0
                     summary = f"Parsed Excel sheet with {len(df_up)} rows. Imported {imported} projects into live dashboard."
                 else:
                     raw_text = io.StringIO(uploaded_file.getvalue().decode("utf-8", errors="ignore")).read()
